@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>素因数分解が一意なのは、当たり前ではない</title>
+<meta name="description" content="一意分解整域とネーター環への入門。素因数分解が一意にならない世界を、計算ツールで実際に確かめる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1a20);--ink:light-dark(#14222a,#e3ecf0);--sub:light-dark(#4f6470,#9db2bc);
+--teal:#1f5f7a;--deep:light-dark(#1f5f7a,#123a4b);--warm:light-dark(#b5452c,#ff8f72);--good:light-dark(#2a7a3a,#7fd08a);
+--line:light-dark(#dbe4e9,#24363f);--soft:light-dark(#f2f6f8,#16252d);--soft2:light-dark(#e3eef3,#1c313b);--code:#10202a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.85 "Noto Sans JP","Hiragino Kaku Gothic ProN",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+.text{max-width:46em}
+code,pre{font-family:"JetBrains Mono",Menlo,monospace;font-variant-ligatures:none}
+b,strong{color:var(--warm)}
+.katex{font-size:1.05em}
+
+header{background:var(--deep);color:#fff}
+header b{color:#ffd2c4}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(36px,6vw,72px)}
+@media(max-width:880px){.hero{grid-template-columns:minmax(0,1fr)}}
+.kicker{font-size:14px;opacity:.85;margin:0 0 10px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.15;font-weight:900;margin:0 0 18px}
+.lead{font-size:17px;margin:0 0 24px;opacity:.96}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:6px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.pri{background:#fff;color:#16465b}.btn.sec{border:1.5px solid rgba(255,255,255,.6);color:#fff}
+.art{background:#fff;color:#14222a;border-radius:6px;padding:16px 16px 10px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.art>svg{display:block;width:100%;height:auto}
+.art>p{margin:4px 2px 0;font-size:13px;color:#4f6470;line-height:1.55}
+:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+
+nav{background:var(--bg);border-bottom:1px solid var(--line)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+nav .scroll{display:flex;gap:2px;padding-block:8px;white-space:nowrap}
+nav a{flex:none;text-decoration:none;font-size:14px;padding:8px 11px;border-radius:5px;color:var(--sub)}
+nav a:hover{background:var(--soft);color:var(--ink)}
+
+section{padding-block:clamp(44px,6vw,76px);border-bottom:1px solid var(--line)}
+section.alt{background:var(--soft)}
+h2{font-size:clamp(26px,3.2vw,36px);line-height:1.3;margin:0 0 16px;font-weight:900}
+h2 .no{color:var(--teal);margin-right:.35em}
+:root[data-theme=dark] h2 .no{color:#7fc0dc}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) h2 .no{color:#7fc0dc}}
+h3{font-size:20px;margin:28px 0 8px;font-weight:900}
+p{margin:0 0 14px}
+.box{border-left:4px solid var(--teal);background:var(--soft);padding:14px 18px;margin:18px 0;border-radius:0 6px 6px 0}
+section.alt .box{background:var(--bg)}
+.box>b:first-child{color:var(--teal);margin-right:.6em}
+:root[data-theme=dark] .box>b:first-child{color:#7fc0dc}
+.defs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+.defs .box{margin:0}
+@media(max-width:800px){.defs{grid-template-columns:minmax(0,1fr)}}
+.disp{text-align:center;margin:18px 0;font-size:1.1em;overflow-x:auto}
+
+/* chain */
+.chain{display:flex;flex-wrap:wrap;gap:6px 0;align-items:center;margin:18px 0 22px}
+.chain>span{background:var(--soft);border:1.5px solid var(--teal);border-radius:5px;padding:6px 12px;font-size:15px}
+.chain>span.key{border-color:var(--warm);font-weight:700}
+.chain>i{font-style:normal;color:var(--teal);font-weight:900;padding:0 8px}
+
+/* tools */
+.tool{border:1.5px solid var(--teal);border-radius:8px;padding:clamp(16px,3vw,26px);margin:26px 0;background:var(--bg)}
+.tool h3{margin-top:0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.tool h3 small{font-size:13px;font-weight:400;color:var(--sub)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:8px 0 14px}
+.ctrl label{font-size:14px;color:var(--sub);display:flex;gap:8px;align-items:center}
+input[type=number]{font:16px "JetBrains Mono",monospace;width:8em;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.seg{display:inline-flex;border:1.5px solid var(--teal);border-radius:6px;overflow:hidden}
+.seg button{min-height:42px;padding:0 14px;border:0;background:transparent;color:var(--ink);font:600 14px "Noto Sans JP",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.out{font-family:"JetBrains Mono",monospace;font-size:15px;background:var(--soft);border-radius:6px;padding:12px 16px;line-height:1.9;overflow-x:auto}
+.out .eq{color:var(--sub)}
+.out .hit{color:var(--warm);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);font:14px "JetBrains Mono",monospace;cursor:pointer}
+.chips button:hover{border-color:var(--teal)}
+.note{font-size:13.5px;color:var(--sub);margin:8px 0 0}
+.grid60{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:3px;margin:6px 0 4px}
+@media(max-width:600px){.grid60{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.grid60 span{text-align:center;font:13px/2.1 "JetBrains Mono",monospace;border-radius:3px;background:var(--soft);color:var(--sub)}
+.grid60 span.n{background:var(--teal);color:#fff;font-weight:600}
+.grid60 span.miss{outline:2px solid var(--warm);outline-offset:-2px;color:var(--warm);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--sub)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--sub);font-weight:700;border-bottom:2px solid var(--teal)}
+td.c,th.c{text-align:center}
+.yes{color:var(--good);font-weight:700}.no{color:var(--warm)}
+.hgrid{display:flex;flex-wrap:wrap;gap:4px}
+.hgrid span{font:12.5px/1 "JetBrains Mono",monospace;padding:6px 7px;border-radius:4px;background:var(--soft);color:var(--sub)}
+.hgrid span.one{background:var(--good);color:#fff;font-weight:600}
+:root[data-theme=dark] .hgrid span.one{color:#0f1a20}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hgrid span.one{color:#0f1a20}}
+.big{font-size:clamp(24px,3vw,32px);font-weight:900;color:var(--good);font-family:"JetBrains Mono",monospace}
+.seq{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.seq span{font:13px/1 "JetBrains Mono",monospace;padding:6px 7px;border-radius:4px;background:var(--soft2)}
+.seq span.bad{background:var(--warm);color:#fff;font-weight:600}
+
+/* map */
+.map{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:start}
+@media(max-width:900px){.map{grid-template-columns:minmax(0,1fr)}}
+.layer{border:1.5px solid var(--teal);border-radius:7px;padding:10px 12px 12px;background:var(--bg)}
+.layer .layer{margin-top:8px}
+.layer>b{color:var(--teal);display:block;font-size:15.5px;line-height:1.4}
+:root[data-theme=dark] .layer>b{color:#7fc0dc}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .layer>b,:root:not([data-theme=light]) .box>b:first-child{color:#7fc0dc}}
+.layer>small{display:block;color:var(--sub);font-size:13.5px}
+.l2{background:var(--soft)}.l3{background:var(--soft2)}.l4{background:light-dark(#d2e3eb,#22404d)}.l5{background:light-dark(#bfd7e3,#2a4c5b)}
+
+.timeline{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin-top:10px}
+@media(max-width:900px){.timeline{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}}
+.timeline>div{border-top:3px solid var(--teal);padding:10px 12px 0 0}
+.timeline>div>b{display:block;color:var(--teal);font-size:18px}
+:root[data-theme=dark] .timeline>div>b{color:#7fc0dc}
+.timeline>div>span{font-size:14px;color:var(--sub);line-height:1.6;display:block}
+
+details{border:1px solid var(--line);border-radius:6px;padding:0 16px;margin:10px 0;background:var(--bg)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+details[open]{padding-bottom:12px}
+
+.pages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:18px 0}
+@media(max-width:800px){.pages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pages a{display:block;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}
+.pages img{display:block;width:100%;height:auto}
+.dlrow{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 20px}
+.dl{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:6px;background:var(--teal);color:#fff;font-weight:700;text-decoration:none;font-size:15px;border:0;cursor:pointer;font-family:inherit}
+.dl.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.code{background:var(--code);color:#d7e2ec;border-radius:6px;font-size:13px;line-height:1.65;padding:14px 0;margin:0;max-height:70vh;overflow:auto}
+.code .ln{display:grid;grid-template-columns:3.6em minmax(0,1fr)}
+.code .ln>span:first-child{color:#5d7488;text-align:right;padding-right:14px;user-select:none}
+.code .ln>span:last-child{white-space:pre;padding-right:16px}
+.k{color:#ff8a7a}.s{color:#a5d98b}.c{color:#7f95a8;font-style:italic}.f{color:#7fc4ff}.h{color:#ffd479}.m{color:#e1b3ff}.num{color:#f6b26b}
+footer{background:var(--deep);color:#fff;padding-block:28px;font-size:14px}
+footer p{margin:0;opacity:.9}
+@media(max-width:600px){body{font-size:16px}table{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hero">
+    <div>
+      <p class="kicker">環論への入り口 ── 一意分解整域とネーター環</p>
+      <h1>素因数分解が一意なのは、当たり前ではない</h1>
+      <p class="lead">\(60 = 2^2 \times 3 \times 5\) の分け方がただ 1 通りなのは、整数という世界の<b>特別な性質</b>です。少し世界を変えるだけで、分け方が何通りもある世界や、分解が終わらない世界が現れます。その世界を、計算しながら見て回ります。</p>
+      <div class="btns">
+        <a class="btn pri" href="unique-factorization.pdf" download>プリント（PDF）をダウンロード</a>
+        <a class="btn sec" href="#tool-world">計算して確かめる</a>
+      </div>
+    </div>
+    <div class="art">
+      <svg viewBox="0 0 600 390" role="img" aria-label="6 の 2 通りの分解が、イデアルでは同じ 4 つの積にまとまる図">
+        <defs><style>.t{font-family:"Noto Sans JP",sans-serif}.m{font-family:"Times New Roman",serif;font-style:italic}</style></defs>
+        <text x="300" y="52" text-anchor="middle" font-size="46" font-weight="700" fill="#14222a" class="m" style="font-style:normal">6</text>
+        <g stroke-width="2.5" fill="none">
+          <path d="M285 64 L140 128 M292 66 L230 128" stroke="#1f5f7a"/>
+          <path d="M308 66 L390 128 M315 64 L505 128" stroke="#b5452c"/>
+        </g>
+        <text x="185" y="112" text-anchor="middle" font-size="13" fill="#1f5f7a" class="t">分け方 A</text>
+        <text x="448" y="112" text-anchor="middle" font-size="13" fill="#b5452c" class="t">分け方 B</text>
+        <g font-size="24" text-anchor="middle" fill="#14222a">
+          <rect x="110" y="132" width="60" height="44" rx="6" fill="#e3eef3" stroke="#1f5f7a"/><text x="140" y="163" class="m" style="font-style:normal">2</text>
+          <rect x="200" y="132" width="60" height="44" rx="6" fill="#e3eef3" stroke="#1f5f7a"/><text x="230" y="163" class="m" style="font-style:normal">3</text>
+          <rect x="335" y="132" width="110" height="44" rx="6" fill="#f8e6e0" stroke="#b5452c"/><text x="390" y="162" font-size="20" class="m" style="font-style:normal">1+√−5</text>
+          <rect x="455" y="132" width="110" height="44" rx="6" fill="#f8e6e0" stroke="#b5452c"/><text x="510" y="162" font-size="20" class="m" style="font-style:normal">1−√−5</text>
+        </g>
+        <g stroke-width="1.6" stroke-dasharray="5 4" fill="none">
+          <path d="M132 176 L190 296 M148 176 L265 296 M222 176 L340 296 M238 176 L415 296" stroke="#1f5f7a"/>
+          <path d="M380 176 L200 296 M398 176 L345 296 M500 176 L275 296 M520 176 L420 296" stroke="#b5452c"/>
+        </g>
+        <g font-size="30" text-anchor="middle" fill="#14222a">
+          <circle cx="195" cy="318" r="24" fill="#fff" stroke="#14222a"/><text x="195" y="328">𝔭</text>
+          <circle cx="270" cy="318" r="24" fill="#fff" stroke="#14222a"/><text x="270" y="328">𝔭</text>
+          <circle cx="345" cy="318" r="24" fill="#fff" stroke="#14222a"/><text x="345" y="328">𝔮</text>
+          <circle cx="420" cy="318" r="24" fill="#fff" stroke="#14222a"/><text x="420" y="328">𝔮</text>
+          <line x1="411" y1="300" x2="429" y2="300" stroke="#14222a" stroke-width="1.6"/>
+        </g>
+        <text x="300" y="374" text-anchor="middle" font-size="14" fill="#4f6470" class="t">イデアルに分けると、どちらも同じ 𝔭 · 𝔭 · 𝔮 · 𝔮̄ の組み合わせ方の違い</text>
+      </svg>
+      <p>\(\mathbb{Z}[\sqrt{-5}]\) では \(6 = 2\times 3 = (1+\sqrt{-5})(1-\sqrt{-5})\)。数としては 2 通りに分かれますが、イデアルまで分けると 1 通りにそろいます。</p>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap scroll">
+  <a href="#s1">1 2 つの主張</a><a href="#s2">2 おもちゃの世界</a><a href="#s3">3 言葉</a><a href="#s4">4 ℤ[√−5]</a><a href="#s5">5 長さ</a><a href="#s6">6 イデアル</a><a href="#s7">7 類数</a><a href="#s8">8 ネーター環</a><a href="#s9">9 環の地図</a><a href="#q">考えてみよう</a><a href="#print">プリントとソース</a>
+</div></nav>
+
+<main>
+<section id="s1"><div class="wrap"><div class="text">
+  <h2><span class="no">1</span>素因数分解の定理は、2 つの主張でできている</h2>
+  <div class="box"><b>算術の基本定理</b>2 以上の整数は、(i) 素数の積で表せる（<b>存在</b>）。(ii) その表し方は、積の順序を除いてただ 1 通り（<b>一意性</b>）。</div>
+  <p>(i) は「分けられるだけ分ける」と数がどんどん小さくなるので、必ず終わります。本当に深いのは (ii) で、次の鎖でつながって証明されます。</p>
+</div>
+  <div class="chain"><span>余りのある割り算</span><i>→</i><span>ユークリッドの互除法</span><i>→</i><span>\(ax+by=\gcd(a,b)\)</span><i>→</i><span class="key">\(p \mid ab \Rightarrow p\mid a\) または \(p\mid b\)</span><i>→</i><span>一意性</span></div>
+<div class="text">
+  <p>太字の性質は<b>ユークリッドの補題</b>（『原論』第 7 巻命題 30）です。2 通りの分解 \(p_1p_2\cdots = q_1q_2\cdots\) があったとすると、\(p_1\) は右辺を割り切るので、補題を繰り返し使えば \(p_1\) はどれかの \(q_j\) を割り切り、\(p_1=q_j\) と分かります。両辺から消して繰り返せば、2 つの分解は一致します。つまり<b>一意性は「割り算がうまくできる」ことのおかげ</b>なのです。</p>
+</div></div></section>
+
+<section id="s2" class="alt"><div class="wrap"><div class="text">
+  <h2><span class="no">2</span>おもちゃの世界で、一意性が崩れるのを見る</h2>
+  <h3>偶数だけの世界</h3>
+  <p>偶数 \(2,4,6,8,\dots\) だけが存在する世界では、「これ以上偶数の積に分けられない数」は 4 で割って 2 余る数 \(2,6,10,14,\dots\) です。すると \(60 = 2\times30 = 6\times10\) のように、分け方が 2 通りになります。</p>
+  <h3>ヒルベルトの世界 \(\{1,5,9,13,17,\dots\}\)</h3>
+  <p>4 で割って 1 余る数だけの世界です。掛け算をしても 4 で割って 1 余る数のままです。この世界での「素数」は \(5, 9, 13, 17, 21, 29, 33, \dots\) で、ふつうの素数でない \(9=3\times3\) や \(21=3\times7\) も、3 や 7 がこの世界にないので「素数」になります。すると</p>
+  <div class="disp">\(441 = 9\times 49 = 21\times 21\)</div>
+  <p>原因は、この世界が割り算で閉じていないために<b>ユークリッドの補題が成り立たない</b>ことです。21 は \(9\times49=441\) を割り切るのに、9 も 49 も割り切りません。</p>
+</div>
+  <div class="tool" id="tool-world">
+    <h3>分解をすべて探す <small>その世界の「素数」への分け方を全探索します</small></h3>
+    <div class="ctrl">
+      <div class="seg" role="group" aria-label="世界">
+        <button type="button" data-w="H" aria-pressed="true">ヒルベルトの世界</button><button type="button" data-w="E" aria-pressed="false">偶数の世界</button>
+      </div>
+      <label>数 <input type="number" id="wn" value="441" min="2" max="1000000"></label>
+    </div>
+    <div class="out" id="wout"></div>
+    <p class="note" id="wlisttitle"></p>
+    <div class="chips" id="wlist"></div>
+  </div>
+</div></section>
+
+<section id="s3"><div class="wrap"><div class="text">
+  <h2><span class="no">3</span>言葉の準備：単元・既約元・素元</h2>
+  <p>ここからは、足し算・引き算・掛け算ができて、掛け算が可換で 1 を持ち、\(ab=0 \Rightarrow a=0\) または \(b=0\) となる<b>整域</b>を考えます。</p>
+</div>
+  <div class="defs">
+    <div class="box"><b>単元</b>逆数を持つ元。\(\mathbb{Z}\) では \(\pm1\) だけ。単元倍の違いは同じ分解とみなします（\(2\times3\) と \((-2)\times(-3)\) は同じ）。</div>
+    <div class="box"><b>既約元</b>単元でない \(p\) で、\(p=ab\) と書くと必ず \(a\) か \(b\) が単元になるもの。「これ以上分けられない」元。</div>
+    <div class="box"><b>素元</b>単元でない \(p\) で、\(p\mid ab\) ならば \(p\mid a\) または \(p\mid b\) となるもの。ユークリッドの補題を満たす元。</div>
+  </div>
+<div class="text">
+  <p>どんな整域でも「素元 ⇒ 既約元」は成り立ちます。逆の<b>「既約元 ⇒ 素元」が成り立つかどうかが一意性の分かれ目</b>です。\(\mathbb{Z}\) ではこれが成り立つので、「素数」という 1 つの言葉で両方を指しても困りませんでした。</p>
+  <div class="box"><b>一意分解整域（UFD）</b>0 でも単元でもない元が、既約元の積に単元倍と順序を除いてただ 1 通りに表せる整域。<b>既約元の積に分けられ、しかも既約元がすべて素元</b>であることと同じです。</div>
+</div></div></section>
+
+<section id="s4" class="alt"><div class="wrap"><div class="text">
+  <h2><span class="no">4</span>本物の数の世界での反例：\(\mathbb{Z}[\sqrt{-5}]\)</h2>
+  <p>\(a+b\sqrt{-5}\)（\(a,b\) は整数）の形の数全体は環になります。分解を調べる道具は<b>ノルム</b> \(N(a+b\sqrt{-5}) = a^2+5b^2\) です。\(N(\alpha\beta)=N(\alpha)N(\beta)\) が成り立ち、ノルムが 1 になるのは単元 \(\pm1\) だけです。</p>
+  <p>ノルムの値に <b>2 と 3 が現れない</b>ので、ノルム 4 の \(2\)、ノルム 9 の \(3\)、ノルム 6 の \(1\pm\sqrt{-5}\) はどれも既約元です（分けられるなら、ノルム 2 か 3 の因数が必要になる）。ところが</p>
+  <div class="disp">\(6 = 2\times3 = (1+\sqrt{-5})(1-\sqrt{-5})\)</div>
+  <p>\(2\) は \((1+\sqrt{-5})(1-\sqrt{-5})\) を割り切るのに、どちらの因数も割り切りません。<b>2 は既約元だが素元ではない</b>のです。</p>
+</div>
+  <div class="tool" id="tool-norm">
+    <h3>\(\mathbb{Z}[\sqrt{-d}]\) を調べる <small>ノルム \(a^2+db^2\) の値と、一意性が崩れる例</small></h3>
+    <div class="ctrl">
+      <label>\(d\) = <input type="number" id="nd" value="5" min="1" max="50"></label>
+      <div class="chips" style="margin:0" id="dpresets"></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--teal)"></i>ノルムとして現れる値</span><span><i style="outline:2px solid var(--warm);outline-offset:-2px"></i>現れない素数</span></div>
+    <div class="grid60" id="ngrid"></div>
+    <div id="nout" style="margin-top:14px"></div>
+  </div>
+</div></section>
+
+<section id="s5"><div class="wrap"><div class="text">
+  <h2><span class="no">5</span>分解の「長さ」まで変わる世界</h2>
+  <p>\(\mathbb{Z}[\sqrt{-5}]\) では、分け方が何通りあっても<b>因数の個数</b>はそろっていました。もっと崩れた世界もあります。\(\alpha = (a+b\sqrt{-23})/2\)（\(a,b\) はともに偶数かともに奇数）全体の環では、ノルム \((a^2+23b^2)/4\) の値は \(0,1,4,6,8,9,12,\dots\) で、<b>2 が現れません</b>。だから \(2\)（ノルム 4）も \((3\pm\sqrt{-23})/2\)（ノルム 8）も既約元で、</p>
+  <div class="disp">\(\displaystyle 8 = 2\times2\times2 = \frac{3+\sqrt{-23}}{2}\times\frac{3-\sqrt{-23}}{2}\)</div>
+  <p>と、<b>3 個の積にも 2 個の積にも</b>分かれます。カーリッツの定理（1960）によれば、この種の環で因数の個数が常にそろうのは、後で出てくる類数が 2 以下のときに限ります。この環の類数は 3 です。</p>
+</div></div></section>
+
+<section id="s6" class="alt"><div class="wrap"><div class="text">
+  <h2><span class="no">6</span>救いの手：理想数とイデアル</h2>
+  <p>1847 年、ラメは「フェルマーの最終定理を証明した」と発表しました。その証明は、1 の \(p\) 乗根 \(\zeta\) を使った \(\mathbb{Z}[\zeta]\) で一意分解ができることを<b>暗黙に仮定</b>していました。ところがクンマーは、\(p=23\) で一意性が崩れることをすでに見つけていました。クンマーは壊れた一意性を取り戻すため<b>理想数</b>を導入し、デデキントがそれを<b>イデアル</b>（元の倍数全体を一般化した集合）として整備しました。</p>
+  <p>\(\mathfrak p=(2,1+\sqrt{-5})\)、\(\mathfrak q=(3,1+\sqrt{-5})\)、\(\bar{\mathfrak q}=(3,1-\sqrt{-5})\) とおくと</p>
+  <div class="disp">\((2)=\mathfrak p^2,\quad (3)=\mathfrak q\bar{\mathfrak q},\quad (1+\sqrt{-5})=\mathfrak p\mathfrak q,\quad (1-\sqrt{-5})=\mathfrak p\bar{\mathfrak q}\)</div>
+  <p>となり、2 通りに見えた 6 の分解は、どちらも同じ \((6)=\mathfrak p^2\mathfrak q\bar{\mathfrak q}\) の<b>組み合わせ方の違い</b>にすぎません。数では崩れた一意性が、<b>イデアルでは完全に回復</b>します（このような環を<b>デデキント環</b>といいます）。数とイデアルのずれの大きさを測るのが<b>類数</b> \(h\) で、\(h=1\) のときに限り数のレベルでも一意分解ができます。</p>
+</div></div></section>
+
+<section id="s7"><div class="wrap"><div class="text">
+  <h2><span class="no">7</span>類数を計算してみる</h2>
+  <p>\(\mathbb{Q}(\sqrt{-d})\)（\(d\) は平方因子を持たない正の整数）の整数環の類数は、判別式 \(D\) の<b>被約二次形式</b> \(ax^2+bxy+cy^2\)（\(|b|\le a\le c\)）を数えれば求まります。</p>
+</div>
+  <div class="tool" id="tool-class">
+    <h3>類数の表 <small>緑が \(h=1\)（一意分解できる世界）</small></h3>
+    <div class="ctrl"><label>\(d \le\) <input type="number" id="cmax" value="400" min="10" max="3000" step="10"></label></div>
+    <p style="margin:0 0 8px">\(h=1\) になったのは <span class="big" id="cone"></span></p>
+    <div class="hgrid" id="cgrid"></div>
+    <p class="note">数字は「\(d\):\(h\)」。範囲を広げても、緑は増えません。</p>
+  </div>
+<div class="text">
+  <div class="box"><b>ヘーグナー–ベイカー–スタークの定理（1952, 1966–67）</b>\(\mathbb{Q}(\sqrt{-d})\) の整数環が一意分解整域になるのは、\(d=1,2,3,7,11,19,43,67,163\) の <b>9 個だけ</b>。</div>
+  <p>虚二次の世界で一意分解できるのはこの 9 つだけで、<b>残りの無数の世界ではすべて一意性が崩れている</b>のです。ガウスは『整数論』（1801）で、これで全部だろうと予想していました。一方、実二次体 \(\mathbb{Q}(\sqrt d)\) で類数 1 のものが無限にあるかは、今も未解決です。</p>
+  <h3>おまけ：オイラーの素数生成式</h3>
+  <p>\(n^2+n+41\) は \(n=0,1,\dots,39\) ですべて素数になります。\(n^2+n+q\) が \(n=0,\dots,q-2\) ですべて素数になる素数 \(q\) は \(2,3,5,11,17,41\) だけで、\(4q-1 = 7,11,19,43,67,163\) は上の 9 個のリストにぴったり入っています（ラビノヴィッチの定理、1913）。</p>
+</div>
+  <div class="tool">
+    <h3>\(n^2+n+q\) を調べる</h3>
+    <div class="ctrl"><label>\(q\) = <input type="number" id="eq" value="41" min="1" max="500"></label><div class="chips" style="margin:0" id="qpresets"></div></div>
+    <div id="eout"></div>
+  </div>
+</div></section>
+
+<section id="s8" class="alt"><div class="wrap"><div class="text">
+  <h2><span class="no">8</span>ネーター環：「分解が必ず終わる」世界</h2>
+  <p>もう一方の「<b>存在</b>」、つまり分解が有限回で終わることも、当たり前ではありません。</p>
+  <div class="box"><b>ネーター環</b>イデアルの増大列 \(I_1\subseteq I_2\subseteq I_3\subseteq\cdots\) が必ずどこかで止まる環。E. ネーターが 1921 年の論文で本格的に使った条件です。</div>
+  <p>\(a=bc\) と分けると、倍数の集合は \((a)\subsetneq(b)\) と真に大きくなります。分解を続けることはイデアルの増大列を作ることなので、<b>ネーター整域では、0 でも単元でもない元は必ず既約元の有限個の積に分けられます</b>。\(\mathbb{Z}\)、\(\mathbb{Z}[\sqrt{-5}]\)、\(\mathbb{Q}[x,y]\) などはネーター環です。ネーター環でない世界では、分解が終わらないことがあります。</p>
+  <h3>\(\mathbb{Z}+x\mathbb{Q}[x]\)：分解が終わらない</h3>
+  <p>定数項が整数で、ほかの係数は有理数の多項式全体です。単元は \(\pm1\) だけなので 2 は単元でなく、</p>
+  <div class="disp">\(\displaystyle x = 2\cdot\frac{x}{2} = 2\cdot2\cdot\frac{x}{4} = 2\cdot2\cdot2\cdot\frac{x}{8} = \cdots\)</div>
+  <p>と<b>永遠に分け続けられます</b>。イデアルの列 \((x)\subsetneq(x/2)\subsetneq(x/4)\subsetneq\cdots\) が止まりません。</p>
+  <h3>代数的整数全体の環：既約元が 1 つもない</h3>
+  <p>\(\alpha=\sqrt\alpha\cdot\sqrt\alpha\) と必ず分けられるので、<b>既約元が存在しません</b>。</p>
+  <h3>逆に、UFD でもネーター環とは限らない</h3>
+  <p>無限個の変数の多項式環 \(\mathbb{Q}[x_1,x_2,\dots]\) は一意分解整域ですが、\((x_1)\subsetneq(x_1,x_2)\subsetneq(x_1,x_2,x_3)\subsetneq\cdots\) が止まらないのでネーター環ではありません。</p>
+</div></div></section>
+
+<section id="s9"><div class="wrap">
+  <h2><span class="no">9</span>環の地図</h2>
+  <div class="map">
+    <div class="layer"><b>整域</b><small>例：\(\mathbb{Z}[\sqrt{-5}]\)、\(\mathbb{Z}+x\mathbb{Q}[x]\)</small>
+      <div class="layer l2"><b>一意分解整域（UFD）</b><small>例：\(\mathbb{Z}[x]\)、\(\mathbb{Q}[x,y]\)</small>
+        <div class="layer l3"><b>単項イデアル整域（PID）</b><small>例：\(\mathbb{Z}[(1+\sqrt{-19})/2]\)</small>
+          <div class="layer l4"><b>ユークリッド整域</b><small>例：\(\mathbb{Z}\)、\(\mathbb{Z}[i]\)、\(\mathbb{Q}[x]\)</small>
+            <div class="layer l5"><b>体</b><small>例：\(\mathbb{Q}\)、\(\mathbb{R}\)、\(\mathbb{C}\)</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>環</th><th class="c">PID</th><th class="c">UFD</th><th class="c">ネーター</th><th>ひとこと</th></tr></thead>
+      <tbody id="maptable"></tbody>
+    </table></div>
+  </div>
+  <h3 style="margin-top:40px">歴史の流れ</h3>
+  <div class="timeline">
+    <div><b>前 300 年頃</b><span>ユークリッド『原論』：補題 \(p\mid ab\Rightarrow p\mid a\) または \(p\mid b\)</span></div>
+    <div><b>1801</b><span>ガウス『整数論』：素因数分解の一意性をはっきり証明</span></div>
+    <div><b>1847</b><span>ラメのフェルマー予想「証明」と、クンマーの理想数</span></div>
+    <div><b>1871</b><span>デデキント：イデアルを導入し、一意性を回復</span></div>
+    <div><b>1921</b><span>ネーター：イデアルの増大列の条件で環論を整理</span></div>
+    <div><b>1952–67</b><span>ヘーグナー、ベイカー、スターク：類数 1 の虚二次体は 9 個</span></div>
+  </div>
+  <div class="text" style="margin-top:34px">
+    <div class="box"><b>まとめ</b>素因数分解は「(i) 分解が終わる」と「(ii) 分け方が 1 通り」の 2 つでできています。(i) を保証するのが<b>ネーター性</b>、(ii) を保証するのが<b>既約元がすべて素元であること</b>（その源は割り算）です。整数はこの 2 つを両方満たす、とても恵まれた世界なのです。</div>
+  </div>
+</div></section>
+
+<section id="q" class="alt"><div class="wrap"><div class="text">
+  <h2>考えてみよう</h2>
+  <details><summary>(1) ヒルベルトの世界で、3 通り以上に分解できる数を探そう</summary>
+    <p>ヒント：4 で割って 3 余る素数を 4 つ使います。たとえば \(3\cdot7\cdot11\cdot19 = 4389\) は、2 つずつ組にして</p>
+    <div class="disp">\(4389 = 21\times209 = 33\times133 = 57\times77\)</div>
+    <p>と 3 通りに分かれます。上の「分解をすべて探す」に 4389 を入れて確かめてみましょう。</p></details>
+  <details><summary>(2) \(\mathbb{Z}[\sqrt{-6}]\) で \(6 = 2\times3 = \sqrt{-6}\times(-\sqrt{-6})\) の 4 つの因数が既約元であることを確かめよう</summary>
+    <p>ノルム \(a^2+6b^2\) の値は \(0,1,4,6,7,9,10,\dots\) で、2 と 3 が現れません。ノルム 4 の 2、ノルム 9 の 3、ノルム 6 の \(\pm\sqrt{-6}\) は、分けるとノルム 2 か 3 の因数が必要になるので既約元です。上のツールで \(d=6\) にしてみましょう。</p></details>
+  <details><summary>(3) \(\mathbb{Z}[\sqrt{-3}]\) でも \(4 = 2\times2 = (1+\sqrt{-3})(1-\sqrt{-3})\) と崩れるのに、類数の表では \(d=3\) は \(h=1\)。なぜ？</summary>
+    <p>\(\mathbb{Q}(\sqrt{-3})\) の整数環は \(\mathbb{Z}[\sqrt{-3}]\) ではなく、\(\omega = (1+\sqrt{-3})/2\) を含む \(\mathbb{Z}[\omega]\) です。\(\omega\bar\omega = 1\) なので \(\omega\) は単元で、\(1+\sqrt{-3} = 2\omega\)、\(1-\sqrt{-3} = 2\bar\omega\)。つまり \(\mathbb{Z}[\omega]\) では 2 つの分解は<b>単元倍の違いだけ</b>で、同じ分解です。世界を少し広げると一意性が戻る例です。</p></details>
+</div></div></section>
+
+<section id="print"><div class="wrap">
+  <h2>プリントとソース</h2>
+  <p class="text">このページの内容は、A4・4 ページのプリントにまとめてあります。プリントの例・表・数値は、すべて Typst のコードでコンパイル時に計算しています。</p>
+  <div class="dlrow">
+    <a class="dl" href="unique-factorization.pdf" download>PDF をダウンロード</a>
+    <a class="dl ghost" href="unique-factorization.typ" download>Typst ソース（.typ）をダウンロード</a>
+  </div>
+  <div class="pages">
+    <a href="page1.png"><img src="page1.png" alt="プリント 1 ページ目" loading="lazy"></a>
+    <a href="page2.png"><img src="page2.png" alt="プリント 2 ページ目" loading="lazy"></a>
+    <a href="page3.png"><img src="page3.png" alt="プリント 3 ページ目" loading="lazy"></a>
+    <a href="page4.png"><img src="page4.png" alt="プリント 4 ページ目" loading="lazy"></a>
+  </div>
+  <details><summary>Typst ソース全文を表示（<span id="srclines"></span> 行）</summary>
+    <div class="dlrow" style="margin:4px 0 10px"><button class="dl ghost" type="button" id="copysrc">全文をコピー</button></div>
+    <pre class="code" id="srccode"></pre>
+  </details>
+</div></section>
+</main>
+
+<footer><div class="wrap"><p>ソースと PDF は GitHub に置いています：<a href="https://github.com/shimizudan/unique-factorization">github.com/shimizudan/unique-factorization</a>　／　姉妹編：<a href="https://shimizudan.github.io/typst-fibonacci/">Typst で計算して書く：フィボナッチ数列</a></p></div></footer>
+
+<script type="text/plain" id="src">__SOURCE__</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/contrib/auto-render.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const tex = el => { if (window.renderMathInElement) renderMathInElement(el, {delimiters:[{left:'\\(',right:'\\)',display:false}], throwOnError:false}); };
+const isPrime = n => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+
+/* ---------- 1. 世界ごとの分解 ---------- */
+const worlds = {
+  H: {name:'ヒルベルトの世界', inw: n => n % 4 === 1, step: 4, start: 5,
+      atom: n => { if (n % 4 !== 1 || n < 5) return false; for (let d = 5; d * d <= n; d += 4) if (n % d === 0 && (n / d) % 4 === 1) return false; return true; },
+      bad: n => `${n} は 4 で割って 1 余る数ではないので、この世界にありません。`},
+  E: {name:'偶数の世界', inw: n => n % 2 === 0 && n > 0, step: 2, start: 2,
+      atom: n => n % 4 === 2,
+      bad: n => `${n} は偶数ではないので、この世界にありません。`},
+};
+let W = 'H';
+function facts(n, w, lo = 0) {
+  const res = [];
+  if (w.atom(n) && n >= lo) res.push([n]);
+  for (let a = Math.max(lo, w.start); a * a <= n; a++) {
+    if (w.atom(a) && n % a === 0 && w.inw(n / a)) for (const r of facts(n / a, w, a)) res.push([a, ...r]);
+  }
+  return res;
+}
+function runWorld() {
+  const w = worlds[W], n = Math.floor(+$('wn').value);
+  let html;
+  if (!(n >= 2 && n <= 1e6)) html = '2 から 1000000 までの数を入れてください。';
+  else if (!w.inw(n)) html = esc(w.bad(n));
+  else {
+    const fs = facts(n, w);
+    html = fs.map(f => `<div>${n} <span class="eq">=</span> ${f.join(' × ')}</div>`).join('') +
+      `<div class="${fs.length > 1 ? 'hit' : 'eq'}">→ ${fs.length} 通り${fs.length > 1 ? '（一意でない）' : (w.atom(n) ? '（この世界の「素数」）' : '')}</div>`;
+  }
+  $('wout').innerHTML = html;
+  const lim = W === 'H' ? 2000 : 120, list = [];
+  for (let n = w.start; n <= lim; n += w.step) if (facts(n, w).length > 1) list.push(n);
+  $('wlisttitle').textContent = `${lim} 以下で 2 通り以上に分解できる数（${list.length} 個）。押すと上に入ります。`;
+  $('wlist').innerHTML = list.map(n => `<button type="button" data-n="${n}">${n}</button>`).join('') + (W === 'H' ? '<button type="button" data-n="4389">4389</button>' : '');
+}
+document.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => {
+  W = b.dataset.w;
+  document.querySelectorAll('[data-w]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('wn').value = W === 'H' ? 441 : 60; runWorld();
+}));
+$('wn').addEventListener('input', runWorld);
+$('wlist').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) { $('wn').value = b.dataset.n; runWorld(); } });
+runWorld();
+
+/* ---------- 2. Z[√-d] のノルム ---------- */
+function normVals(d, lim) { const s = new Set(); for (let b = 0; d * b * b <= lim; b++) for (let a = 0; a * a + d * b * b <= lim; a++) s.add(a * a + d * b * b); return s; }
+const irr = (N, V) => { for (let k = 2; k < N; k++) if (N % k === 0 && V.has(k) && V.has(N / k)) return false; return true; };
+function runNorm() {
+  const d = Math.floor(+$('nd').value);
+  if (!(d >= 1 && d <= 50)) { $('nout').textContent = 'd は 1 から 50 で入れてください。'; return; }
+  const V = normVals(d, 20000);
+  let g = '';
+  for (let n = 1; n <= 60; n++) g += `<span class="${V.has(n) ? 'n' : (isPrime(n) ? 'miss' : '')}">${n}</span>`;
+  $('ngrid').innerHTML = g;
+  const rows = [];
+  for (let n = 2; n <= 120; n++) {
+    const ps = []; let m = n; for (let p = 2; p <= m; p++) while (m % p === 0) { ps.push(p); m /= p; }
+    const pairs = []; for (let b = 1; d * b * b <= n; b++) { const a = Math.sqrt(n - d * b * b); if (Number.isInteger(a)) pairs.push([a, b]); }
+    if (ps.length >= 2 && pairs.length && ps.every(p => irr(p * p, V)) && irr(n, V)) rows.push({n, ps, pairs});
+  }
+  const r = `\\sqrt{-${d}}`;
+  const el = ([a, b]) => { const s = b === 1 ? r : `${b}${r}`; return a === 0 ? `${s}\\times(-${s})` : `(${a}+${s})(${a}-${s})`; };
+  const missing = [2,3,5,7,11,13].filter(p => !V.has(p));
+  $('nout').innerHTML = (missing.length ? `<p>ノルムに現れない小さな素数：<b>${missing.join(', ')}</b></p>` : '') + (rows.length
+    ? `<div class="scroll"><table><thead><tr><th>数</th><th>整数の素数での分解</th><th>別の既約元への分解</th></tr></thead><tbody>` +
+      rows.map(x => `<tr><td>\\(${x.n}\\)</td><td>\\(${x.ps.join('\\times')}\\)</td><td>${x.pairs.map(p => `\\(${el(p)}\\)`).join('、')}</td></tr>`).join('') +
+      `</tbody></table></div><p class="note">120 以下を全探索。どの因数もノルムの判定で既約元と確認できたものだけを載せています（${rows.length} 個）。</p>`
+    : `<p class="note">120 以下には、この方法で見つかる例はありませんでした。\\(d=1, 2\\) の \\(\\mathbb{Z}[i]\\)、\\(\\mathbb{Z}[\\sqrt{-2}]\\) は一意分解整域です。</p>`);
+  tex($('nout'));
+}
+$('dpresets').innerHTML = [1,2,3,5,6,10,13].map(d => `<button type="button" data-d="${d}">d = ${d}</button>`).join('');
+$('dpresets').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { $('nd').value = b.dataset.d; runNorm(); } });
+$('nd').addEventListener('input', runNorm);
+
+/* ---------- 3. 類数 ---------- */
+function gcd(a, b) { while (b) [a, b] = [b, a % b]; return Math.abs(a); }
+function classNo(D) {
+  let h = 0;
+  for (let a = 1; 3 * a * a <= -D; a++) for (let b = -a + 1; b <= a; b++) {
+    if ((b * b - D) % (4 * a)) continue;
+    const c = (b * b - D) / (4 * a);
+    if (c >= a && !(a === c && b < 0) && gcd(gcd(a, b), c) === 1) h++;
+  }
+  return h;
+}
+const sqf = d => { for (let p = 2; p * p <= d; p++) if (d % (p * p) === 0) return false; return true; };
+function runClass() {
+  const M = Math.min(3000, Math.max(10, Math.floor(+$('cmax').value) || 400));
+  const t = []; for (let d = 1; d <= M; d++) if (sqf(d)) t.push([d, classNo(d % 4 === 3 ? -d : -4 * d)]);
+  const one = t.filter(x => x[1] === 1).map(x => x[0]);
+  $('cone').textContent = `${one.length} 個：${one.join(', ')}`;
+  $('cgrid').innerHTML = t.map(([d, h]) => `<span class="${h === 1 ? 'one' : ''}">${d}:${h}</span>`).join('');
+}
+$('cmax').addEventListener('change', runClass);
+
+/* ---------- 4. n^2+n+q ---------- */
+function runEuler() {
+  const q = Math.floor(+$('eq').value);
+  if (!(q >= 1 && q <= 500)) { $('eout').textContent = 'q は 1 から 500 で入れてください。'; return; }
+  const vals = []; let fail = -1;
+  for (let n = 0; n <= Math.max(q - 1, 1); n++) { const v = n * n + n + q; vals.push([n, v]); if (fail < 0 && !isPrime(v)) fail = n; }
+  const all = fail < 0 || fail >= q - 1;
+  $('eout').innerHTML = `<p style="margin:0">${all
+    ? `<b>n = 0 〜 ${q - 2} ですべて素数</b>。\\(4q-1 = ${4 * q - 1}\\)（類数 1 のリストに入っています）`
+    : `n = ${fail} で初めて合成数 \\(${vals[fail][1]}\\) になります。\\(4q-1 = ${4 * q - 1}\\)`}</p>` +
+    `<div class="seq">${vals.slice(0, 60).map(([n, v]) => `<span class="${isPrime(v) ? '' : 'bad'}" title="n = ${n}">${v}</span>`).join('')}${vals.length > 60 ? '<span>…</span>' : ''}</div>`;
+  tex($('eout'));
+}
+$('qpresets').innerHTML = [2,3,5,11,17,41,7,13].map(q => `<button type="button" data-q="${q}">q = ${q}</button>`).join('');
+$('qpresets').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) { $('eq').value = b.dataset.q; runEuler(); } });
+$('eq').addEventListener('input', runEuler);
+
+/* ---------- 地図の表 ---------- */
+const Y = '<span class="yes">○</span>', N = '<span class="no">×</span>';
+$('maptable').innerHTML = [
+  ['\\(\\mathbb{Z}\\)', Y, Y, Y, '割り算ができる（ユークリッド整域）'],
+  ['\\(\\mathbb{Z}[i]\\)', Y, Y, Y, 'ガウス整数。\\(5=(2+i)(2-i)\\)'],
+  ['\\(\\mathbb{Z}[\\frac{1+\\sqrt{-19}}{2}]\\)', Y, Y, Y, 'PID だがユークリッド整域でない'],
+  ['\\(\\mathbb{Z}[x]\\)', N, Y, Y, '\\((2,x)\\) は単項イデアルでない'],
+  ['\\(\\mathbb{Q}[x_1,x_2,\\dots]\\)', N, Y, N, 'UFD だがネーターでない'],
+  ['\\(\\mathbb{Z}[\\sqrt{-5}]\\)', N, N, Y, '分解はできるが一意でない'],
+  ['\\(\\mathbb{Z}+x\\mathbb{Q}[x]\\)', N, N, N, '分解が終わらない'],
+  ['代数的整数全体', N, N, N, '既約元が存在しない'],
+].map(r => `<tr><td>${r[0]}</td><td class="c">${r[1]}</td><td class="c">${r[2]}</td><td class="c">${r[3]}</td><td>${r[4]}</td></tr>`).join('');
+
+/* ---------- ソース ---------- */
+const SRC = $('src').textContent.replace(/^\n/, '').replace(/\n$/, '');
+const KW = new Set(['let','set','show','if','else','for','in','return','context','and','or','not','none','true','false','while','break','continue']);
+const RE = /(\/\/[^\n]*)|("(?:\\.|[^"\\])*")|(\$[^$\n]*\$)|(#?[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)*)|(\d+(?:\.\d+)?(?:pt|mm|em|fr|%)?)/g;
+const hl = line => { let o = '', last = 0;
+  line.replace(RE, (m, c, s, math, id, num, i) => {
+    o += esc(line.slice(last, i)); last = i + m.length;
+    if (c) o += `<span class="c">${esc(c)}</span>`; else if (s) o += `<span class="s">${esc(s)}</span>`;
+    else if (math) o += `<span class="m">${esc(math)}</span>`;
+    else if (id) { const nx = line[i + m.length];
+      o += KW.has(id.replace(/^#/, '')) ? `<span class="k">${esc(id)}</span>` : (nx === '(' || nx === '[') ? `<span class="f">${esc(id)}</span>` : id[0] === '#' ? `<span class="h">${esc(id)}</span>` : esc(id); }
+    else o += `<span class="num">${esc(num)}</span>`;
+    return m; });
+  return o + esc(line.slice(last)); };
+const lines = SRC.split('\n');
+$('srclines').textContent = lines.length;
+$('srccode').innerHTML = lines.map((l, k) => `<div class="ln"><span>${k + 1}</span><span>${hl(l) || ' '}</span></div>`).join('');
+$('copysrc').addEventListener('click', e => { const b = e.currentTarget;
+  navigator.clipboard.writeText(SRC).then(() => b.textContent = 'コピーしました', () => b.textContent = 'コピーできませんでした')
+    .finally(() => setTimeout(() => b.textContent = '全文をコピー', 1600)); });
+
+runNorm(); runClass(); runEuler();
+tex(document.body);
+}
+</script>
+</body>
+</html>
